@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net481</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**\bin\**;**\obj\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="MacroDebuggingSample.exe.gconfig" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="Genetec.Sdk" HintPath="$(GSC_SDK)\Genetec.Sdk.dll" Private="false" />
+    <Reference Include="Genetec.Sdk.Scripting.Interfaces" HintPath="$(GSC_SDK)\Genetec.Sdk.Scripting.Interfaces.dll" Private="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\Shared\Shared.projitems" Label="Shared" />
+</Project>
