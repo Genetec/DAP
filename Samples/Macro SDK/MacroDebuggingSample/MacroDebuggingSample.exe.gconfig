@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <logTargets>
+    <logTarget type="Genetec.Diagnostics.Logging.Targets.DebugTarget, Genetec">
+      <settings>
+        <add key="TraceWithoutDebugger" value="true" />
+      </settings>
+      <traces>
+        <add loggerName="LocalUserMacro" severity="Information|Debug|Warning|Error|Fatal" />
+      </traces>
+    </logTarget>
+  </logTargets>
+</configuration>

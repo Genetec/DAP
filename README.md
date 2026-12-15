@@ -63,7 +63,7 @@ Visit [Genetec DAP](https://www.genetec.com/partners/sdk-dap) and join the progr
 
 Install the build tools for the framework you select:
 
-- **Visual Studio**: Use Visual Studio 2022 version 17.8 or later for the existing samples, including .NET Framework projects, because they compile with C# 12. Use Visual Studio 2026 or later for a project targeting .NET 10.
+- **Visual Studio**: Use Visual Studio 2022 version 17.8 or later for the .NET Framework and .NET 8 samples. Use Visual Studio 2026 or later for a project targeting .NET 10.
 
 -  **.NET Framework targeting pack**: Install the .NET Framework 4.8.1 targeting pack for sample projects targeting `net481`.
 
@@ -84,7 +84,7 @@ Each sample demonstrates an SDK capability, such as video management, access con
 ## Security Center SDKs
 
   
-The samples are grouped by SDK: Platform, Media, Workspace, and Plugin. The Media, Workspace, and Plugin SDKs build on the Platform SDK. Genetec Web Player samples form a separate group:
+The samples are grouped by SDK: Platform, Macro, Media, Workspace, and Plugin. Genetec Web Player samples form a separate group.
 
   
 
@@ -117,6 +117,10 @@ The Platform SDK samples demonstrate entity management, event monitoring, and re
 See the [Platform SDK README](Samples/Platform%20SDK/README.md) for prerequisites, dependencies, and build commands.
 
   
+
+### Macro SDK samples
+
+[MacroDebuggingSample](Samples/Macro%20SDK/MacroDebuggingSample/README.md) shows how to debug a Security Center macro in Visual Studio.
 
 ### Media SDK samples (`/Media SDK/`)
 
@@ -228,7 +232,7 @@ The sample projects in this repository are structured as follows:
 
   
 
--  **Target Frameworks**: Platform SDK samples build .NET Framework 4.8.1 by default, .NET 8 through the `_NET8` configurations, and .NET 10 through the `_NET10` configurations. Media SDK, Workspace SDK, and Plugin SDK samples target .NET Framework 4.8.1. Genetec Web Player samples target .NET 8.
+-  **Target Frameworks**: Platform SDK samples build .NET Framework 4.8.1 by default, .NET 8 through the `_NET8` configurations, and .NET 10 through the `_NET10` configurations. Macro SDK, Media SDK, Workspace SDK, and Plugin SDK samples target .NET Framework 4.8.1. Genetec Web Player samples target .NET 8.
 
   
 
@@ -298,7 +302,7 @@ Replace the path with your SDK's `net10.0-windows` directory. The .NET 10 packag
 
 ### Other sample groups
 
-The Media SDK, Workspace SDK, and Plugin SDK sample projects in this repository target .NET Framework 4.8.1. The solution maps the `_NET8` and `_NET10` configurations back to `Debug` and `Release` for those projects so that the solution configuration can focus on Platform SDK framework selection. The Genetec Web Player samples target .NET 8 and do not use the .NET Security Center SDK.
+The Macro SDK, Media SDK, Workspace SDK, and Plugin SDK sample projects in this repository target .NET Framework 4.8.1. The solution maps the `_NET8` and `_NET10` configurations back to `Debug` and `Release` for those projects so that the solution configuration can focus on Platform SDK framework selection. The Genetec Web Player samples target .NET 8 and do not use the .NET Security Center SDK.
 
 ## Sample target frameworks
 
@@ -307,6 +311,7 @@ This table describes the projects in this repository. SDK runtime support can ex
 | Sample group | Configured targets | Selection |
 |--------------|--------------------|-----------|
 | Platform SDK | `net481`, `net8.0-windows`, `net10.0-windows` | `Debug`/`Release`, `Debug_NET8`/`Release_NET8`, or `Debug_NET10`/`Release_NET10` |
+| Macro SDK | `net481` | `Debug` or `Release` |
 | Media SDK | `net481` | `Debug` or `Release` |
 | Workspace SDK | `net481` | `Debug` or `Release` |
 | Plugin SDK | `net481` | `Debug` or `Release` |
