@@ -3,16 +3,16 @@
 
 namespace Genetec.Dap.CodeSamples.Models;
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using Genetec.Sdk.Scripting;
 using Genetec.Sdk.Scripting.Compiler;
 using Genetec.Sdk.Scripting.Interfaces.Compilation;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 internal sealed class MacroFile
 {
@@ -70,7 +70,6 @@ internal sealed class MacroFile
         {
             IPropertySymbol property = model.GetDeclaredSymbol(indexer);
 
-            // An indexer can have a custom metadata name. Ignore indexers on unrelated helper classes.
             for (var type = property.ContainingType; type != null; type = type.BaseType)
             {
                 if (userMacro.Equals(type))
@@ -95,7 +94,6 @@ internal sealed class MacroFile
             [MetadataReference.CreateFromFile(typeof(object).Assembly.Location), sdk]);
         SemanticModel model = compilation.GetSemanticModel(Tree);
 
-        // Resolve the SDK symbol from its assembly, not a class with the same name in the macro file.
         var assembly = (IAssemblySymbol)compilation.GetAssemblyOrModuleSymbol(sdk);
         INamedTypeSymbol userMacro = assembly.GetTypeByMetadataName(typeof(UserMacro).FullName)
             ?? throw new InvalidOperationException("Couldn't resolve the SDK UserMacro class.");

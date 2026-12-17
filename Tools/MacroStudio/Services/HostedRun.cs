@@ -3,16 +3,16 @@
 
 namespace Genetec.Dap.CodeSamples.Services;
 
+using Genetec.Dap.CodeSamples.Models;
+using Genetec.Sdk;
+using Genetec.Sdk.Entities;
+using Genetec.Sdk.Queries;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Genetec.Dap.CodeSamples.Models;
-using Genetec.Sdk;
-using Genetec.Sdk.Entities;
-using Genetec.Sdk.Queries;
 
 internal sealed class HostedRun(Engine engine, Action<string> log)
 {
@@ -141,9 +141,6 @@ internal sealed class HostedRun(Engine engine, Action<string> log)
 
         QueryCompletedEventArgs result = query.Query();
 
-        if (!result.Success)
-            throw new InvalidOperationException($"Macro lookup failed: {result.Error}");
-
         if (result.Data.Rows.Count == 0)
             return null;
 
@@ -155,12 +152,6 @@ internal sealed class HostedRun(Engine engine, Action<string> log)
 
         Guid id = (Guid)result.Data.Rows[0][nameof(Guid)];
         Macro macro = m_engine.GetEntity<Macro>(id);
-
-        if (macro == null || !string.Equals(macro.Name, name, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException(
-                $"Couldn't verify the macro named '{name}'. Check the name in Config Tool and try again.");
-        }
 
 #if MACRO_DRAFTS
         if (macro.IsDraft)
