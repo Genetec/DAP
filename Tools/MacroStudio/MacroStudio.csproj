@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <TargetFramework>net481</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>Genetec.Dap.CodeSamples</RootNamespace>
+    <AssemblyName>MacroStudio</AssemblyName>
+  </PropertyGroup>
+
+  <Import Project="..\..\Samples\Directory.Build.props" />
+
+  <ItemGroup>
+    <Compile Include="..\..\Samples\Macro SDK\LocalUserMacro.cs" Link="LocalUserMacro.cs" />
+    <None Update="MacroStudio.exe.gconfig" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="Genetec.Sdk" HintPath="$(GSC_SDK)\Genetec.Sdk.dll" Private="false" />
+    <Reference Include="Genetec.Sdk.Scripting.Interfaces" HintPath="$(GSC_SDK)\Genetec.Sdk.Scripting.Interfaces.dll" Private="false" />
+    <Reference Include="Genetec.Sdk.Scripting.Compiler" HintPath="$(GSC_SDK)\Genetec.Sdk.Scripting.Compiler.dll" Private="false" />
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(GSC_SDK)\Microsoft.CodeAnalysis.dll" Private="false" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(GSC_SDK)\Microsoft.CodeAnalysis.CSharp.dll" Private="false" />
+    <PackageReference Include="Prism.Core" Version="8.1.97" />
+    <PackageReference Include="System.ValueTuple" Version="4.6.1" GeneratePathProperty="true" />
+    <None Include="$(PkgSystem_ValueTuple)\lib\net462\System.ValueTuple.dll" Link="System.ValueTuple.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="..\..\Samples\Shared\Shared.projitems" Label="Shared" />
+  <Import Project="..\..\Samples\Directory.Build.targets" />
+
+  <!-- Macro draft and publication methods are available starting with SDK 5.12. -->
+  <Target Name="DetectMacroDraftSupport" BeforeTargets="CoreCompile">
+    <GetAssemblyIdentity AssemblyFiles="$(GSC_SDK)\Genetec.Sdk.dll">
+      <Output TaskParameter="Assemblies" ItemName="MacroSdkAssembly" />
+    </GetAssemblyIdentity>
+    <PropertyGroup>
+      <MacroSdkVersion>@(MacroSdkAssembly->'%(Version)')</MacroSdkVersion>
+      <DefineConstants Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(MacroSdkVersion)', '5.12'))">$(DefineConstants);MACRO_DRAFTS</DefineConstants>
+    </PropertyGroup>
+  </Target>
+</Project>

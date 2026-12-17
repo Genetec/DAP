@@ -6,7 +6,7 @@
         <add key="TraceWithoutDebugger" value="true" />
       </settings>
       <traces>
-        <add loggerName="LocalUserMacro" severity="Information|Debug|Warning|Error|Fatal" />
+        <add loggerName="Genetec.Dap.CodeSamples.LocalUserMacro" severity="Information|Debug|Warning|Error|Fatal" />
       </traces>
     </logTarget>
   </logTargets>

@@ -81,6 +81,10 @@ Each sample demonstrates an SDK capability, such as video management, access con
 
   
 
+## Developer tools
+
+[Macro Studio](Tools/MacroStudio/README.md) lets you compile a C# macro, set its inputs, and run it on your computer or in Security Center. You can reload the file after each edit without rebuilding the tool.
+
 ## Security Center SDKs
 
   

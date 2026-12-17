@@ -1,0 +1,166 @@
+<Window x:Class="Genetec.Dap.CodeSamples.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:studio="clr-namespace:Genetec.Dap.CodeSamples.Models"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Macro Studio" Width="1090" Height="760" MinWidth="940" MinHeight="650"
+        WindowStartupLocation="CenterScreen" Background="#F2F5F8" Foreground="#172C40"
+        FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowWhenTrue"/>
+        <DataTemplate x:Key="TextEditor">
+            <StackPanel>
+                <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Name}"/>
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="#A32828" TextWrapping="Wrap"
+                           Visibility="{Binding HasError, Converter={StaticResource ShowWhenTrue}}"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="BooleanEditor">
+            <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
+        </DataTemplate>
+        <Style TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="15,8"/>
+            <Setter Property="Background" Value="#E6EEF5"/>
+            <Setter Property="Foreground" Value="#173B5B"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border CornerRadius="5" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".82"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".64"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".46"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="BorderBrush" Value="#B6C6D6"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+    </Window.Resources>
+    <Grid Background="#F2F5F8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+            <RowDefinition Height="6"/><RowDefinition Height="184" MinHeight="110" MaxHeight="270"/>
+        </Grid.RowDefinitions>
+        <DockPanel Background="#112D45" LastChildFill="False">
+            <TextBlock Margin="22,13" FontSize="22" FontWeight="SemiBold" Foreground="White" Text="Macro Studio"/>
+            <TextBlock VerticalAlignment="Center" Foreground="#AFCADD" Text="Security Center SDK"/>
+            <Button DockPanel.Dock="Right" Margin="8,10,20,10" Content="{Binding ConnectionLabel}" Command="{Binding ConnectCommand}"/>
+            <TextBlock DockPanel.Dock="Right" Foreground="#C1D8E9" Margin="10" VerticalAlignment="Center" Text="{Binding Status}"/>
+        </DockPanel>
+        <Grid IsEnabled="{Binding CanEditCredentials}" Grid.Row="1" Margin="22,12,22,2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="Directory"/><TextBox Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                <TextBlock Text="Username"/><TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Password"/><PasswordBox x:Name="Password" Padding="8,6" BorderBrush="#B6C6D6"/>
+            </StackPanel>
+        </Grid>
+        <Grid Grid.Row="2" Margin="20,14,20,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border CornerRadius="8" Background="White" Padding="16">
+                <DockPanel IsEnabled="{Binding IsIdle}">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Heading}" Text="Macro files"/>
+                    <Button DockPanel.Dock="Top" Margin="0,12" Content="Open C# files..." Command="{Binding OpenCommand}" Background="#1366AD" Foreground="White"/>
+                    <TextBlock DockPanel.Dock="Bottom" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap" Foreground="#52687D"
+                               Text="Open only trusted files. Compilation can run constructors and field initializers."/>
+                    <Button DockPanel.Dock="Bottom" Content="Reload and compile" Command="{Binding ReloadCommand}"/>
+                    <ListBox BorderThickness="0" ItemsSource="{Binding Files}" SelectedItem="{Binding Selected, Mode=TwoWay}" Margin="0,0,0,10"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="8,9"/>
+                                <Setter Property="ToolTip" Value="{Binding FilePath}"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+            <Border Grid.Column="1" CornerRadius="8" Background="White" Padding="20,16" Margin="14,0,0,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource Heading}" Text="{Binding Selected.Name, FallbackValue='Open a macro to begin'}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Margin="0,4,0,12" Foreground="#52687D" Text="{Binding Selected.Status, FallbackValue='Choose a C# file to check its syntax and discover its inputs.'}" ToolTip="{Binding Selected.FilePath}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <Button DockPanel.Dock="Right" Content="Stop" Command="{Binding StopCommand}" Foreground="#A32828" Background="#FCE8E7" Margin="8,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Background="#006D65" Foreground="White" Content="{Binding RunLabel}" Command="{Binding RunCommand}"/>
+                        <ComboBox HorizontalAlignment="Left" Width="204" VerticalContentAlignment="Center" Padding="8,6" IsEnabled="{Binding IsIdle}" SelectedValuePath="Tag" SelectedValue="{Binding Mode, Mode=TwoWay}">
+                            <ComboBoxItem Tag="{x:Static studio:ExecutionMode.Local}" Content="Local"/>
+                            <ComboBoxItem Tag="{x:Static studio:ExecutionMode.Hosted}" Content="Security Center"/>
+                        </ComboBox>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Hint}" DockPanel.Dock="Bottom" Foreground="#52687D" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                    <DockPanel Visibility="{Binding IsHosted, Converter={StaticResource ShowWhenTrue}}" IsEnabled="{Binding IsIdle}" DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock VerticalAlignment="Center" Text="Macro name" Margin="0,0,12,0"/>
+                        <TextBox Text="{Binding Selected.EntityName, UpdateSourceTrigger=PropertyChanged}"/>
+                    </DockPanel>
+                    <DockPanel DockPanel.Dock="Top" LastChildFill="False">
+                        <TextBlock Text="Execution parameters" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Content="Reset" Command="{Binding ResetCommand}" Padding="10,4"/>
+                    </DockPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Selected.EmptyMessage}" TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding Selected.Parameters}" IsEnabled="{Binding IsIdle}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,6,10,6">
+                                            <TextBlock Text="{Binding Label}" Width="245" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                            <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch">
+                                                <ContentControl.Style>
+                                                    <Style TargetType="ContentControl">
+                                                        <Setter Property="ContentTemplate" Value="{StaticResource TextEditor}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsBoolean}" Value="True">
+                                                                <Setter Property="ContentTemplate" Value="{StaticResource BooleanEditor}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ContentControl.Style>
+                                            </ContentControl>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+        <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows"/>
+        <Border Grid.Row="4" Background="#142A3D" CornerRadius="8" Padding="16,10" Margin="20,2,20,16">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <Button DockPanel.Dock="Right" Content="Clear" Padding="10,3" Background="#2C455A" Foreground="White" Command="{Binding ClearCommand}"/>
+                    <TextBlock Text="Diagnostics and execution log" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBox Text="{Binding Output, Mode=OneWay}" TextChanged="ScrollLog" IsReadOnly="True" Background="Transparent" BorderThickness="0" Padding="0"
+                         VerticalContentAlignment="Top" Foreground="#BFE4F7" FontFamily="Consolas" FontSize="13"
+                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
