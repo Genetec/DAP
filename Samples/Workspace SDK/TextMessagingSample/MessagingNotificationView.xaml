@@ -1,0 +1,28 @@
+<UserControl x:Class="Genetec.Dap.CodeSamples.TextMessaging.MessagingNotificationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Button x:Name="OpenMessages" ToolTip="Messages" AutomationProperties.Name="Messages"
+            Style="{Styles {x:Static ButtonStyles.Frameless}}"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="0">
+        <Grid Width="28" Height="24">
+            <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                  Width="20" Height="19" Stretch="Uniform"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                  StrokeThickness="1.5" StrokeLineJoin="Round"
+                  Data="M3,4 H21 V17 H10 L5,21 V17 H3 Z M7,9 H17 M7,12 H14" />
+            <Border Background="#AE2035" CornerRadius="8" Padding="4,0" IsHitTestVisible="False"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding UnreadCount}" Value="0">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding UnreadCount}" Foreground="White" FontSize="11" />
+            </Border>
+        </Grid>
+    </Button>
+</UserControl>

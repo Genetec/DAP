@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net481</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.Core" Version="8.1.97" />
+    <Reference Include="Genetec.Sdk">
+      <HintPath>$(GSC_SDK)\Genetec.Sdk.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Genetec.Sdk.Workspace">
+      <HintPath>$(GSC_SDK)\Genetec.Sdk.Workspace.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Genetec.Sdk.Controls">
+      <HintPath>$(GSC_SDK)\Genetec.Sdk.Controls.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent"
+          Condition="'$(SkipPluginRegistration)' != 'true'">
+
+    <PropertyGroup>
+      <PluginKey>HKLM\SOFTWARE\Genetec\Security Center\Plugins\$(ProjectName)</PluginKey>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <RegistryView Include="64;32" />
+    </ItemGroup>
+
+    <Exec Command='reg.exe add "$(PluginKey)" /v Enabled /t REG_SZ /d True /f /reg:%(RegistryView.Identity)' />
+    <Exec Command='reg.exe add "$(PluginKey)" /v ClientModule /t REG_SZ /d "$(TargetPath)" /f /reg:%(RegistryView.Identity)' />
+    <Exec Command='reg.exe add "$(PluginKey)" /v AddFoldersToAssemblyProbe /t REG_SZ /d True /f /reg:%(RegistryView.Identity)' />
+
+  </Target>
+</Project>
