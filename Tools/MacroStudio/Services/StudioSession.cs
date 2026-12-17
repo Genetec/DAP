@@ -5,7 +5,6 @@ namespace Genetec.Dap.CodeSamples.Services;
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
@@ -79,40 +78,13 @@ internal sealed class StudioSession(IStudioDialogs dialogs) : IDisposable
 
         return mode switch
         {
-            ExecutionMode.Local => Task.Run(() =>
-            {
-                using var listener = new StudioListener(log);
-                Trace.Listeners.Add(listener);
-
-                try
-                {
-                    new LocalRun(file).Execute(current, inputs, token);
-                }
-                finally
-                {
-                    Trace.Listeners.Remove(listener);
-                }
-            }, token),
+            ExecutionMode.Local => Task.Run(() => new LocalRun(file, log).Execute(current, inputs, token), token),
 
             ExecutionMode.Hosted => Task.Run(() =>
                 new HostedRun(current, log).RunAsync(file, name, inputs, confirmHosted, token), token),
 
             _ => throw new ArgumentOutOfRangeException(nameof(mode))
         };
-    }
-
-    private sealed class StudioListener(Action<string> display) : TraceListener
-    {
-        public override void Write(string message)
-        {
-            WriteLine(message);
-        }
-
-        public override void WriteLine(string message)
-        {
-            if (!string.IsNullOrEmpty(message))
-                display(message);
-        }
     }
 
     public void Disconnect()

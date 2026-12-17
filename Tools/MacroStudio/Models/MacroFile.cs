@@ -3,24 +3,18 @@
 
 namespace Genetec.Dap.CodeSamples.Models;
 
-using Genetec.Sdk.Scripting;
+using Genetec.Dap.CodeSamples.Services;
 using Genetec.Sdk.Scripting.Compiler;
 using Genetec.Sdk.Scripting.Interfaces.Compilation;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 
 internal sealed class MacroFile
 {
     private readonly HashSet<string> m_indexers = [];
-
-    internal SyntaxTree Tree { get; }
-
-    internal Type LocalType { get; set; }
+    private readonly LocalMacroCompiler m_compiler;
+    private Type m_localType;
 
     public string Path { get; }
 
@@ -37,15 +31,15 @@ internal sealed class MacroFile
 
         if (previous?.Source == Source && previous.Path == path)
         {
-            LocalType = previous.LocalType;
+            m_localType = previous.m_localType;
         }
 
         Details = new MacroCompiler().Compile(Source);
 
         if (Details.IsSuccess)
         {
-            Tree = CSharpSyntaxTree.ParseText(Source);
-            FindIndexers();
+            m_compiler = new LocalMacroCompiler(Source);
+            m_indexers = m_compiler.FindIndexers();
         }
     }
 
@@ -57,47 +51,7 @@ internal sealed class MacroFile
         }
     }
 
-    private void FindIndexers()
-    {
-        var indexers = Tree.GetRoot().DescendantNodes().OfType<IndexerDeclarationSyntax>().ToArray();
+    public bool IsIndexer(string name) => m_indexers.Contains(name);
 
-        if (indexers.Length == 0)
-            return;
-
-        var (model, userMacro) = GetMacroBinding();
-
-        foreach (var indexer in indexers)
-        {
-            IPropertySymbol property = model.GetDeclaredSymbol(indexer);
-
-            for (var type = property.ContainingType; type != null; type = type.BaseType)
-            {
-                if (userMacro.Equals(type))
-                {
-                    m_indexers.Add(property.MetadataName);
-                    break;
-                }
-            }
-        }
-    }
-
-    public bool IsIndexer(string name)
-    {
-        return m_indexers.Contains(name);
-    }
-
-    internal (SemanticModel Model, INamedTypeSymbol UserMacro) GetMacroBinding()
-    {
-        MetadataReference sdk = MetadataReference.CreateFromFile(typeof(UserMacro).Assembly.Location);
-
-        var compilation = CSharpCompilation.Create("MacroBinding", [Tree],
-            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location), sdk]);
-        SemanticModel model = compilation.GetSemanticModel(Tree);
-
-        var assembly = (IAssemblySymbol)compilation.GetAssemblyOrModuleSymbol(sdk);
-        INamedTypeSymbol userMacro = assembly.GetTypeByMetadataName(typeof(UserMacro).FullName)
-            ?? throw new InvalidOperationException("Couldn't resolve the SDK UserMacro class.");
-
-        return (model, userMacro);
-    }
+    public Type GetLocalType() => m_localType ??= m_compiler.Compile();
 }

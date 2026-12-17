@@ -12,7 +12,7 @@ using Prism.Mvvm;
 
 internal sealed class MacroViewModel : BindableBase
 {
-    private readonly Dictionary<(string Name, Type Type), ParameterViewModel> m_lastValid;
+    private readonly Dictionary<(string Name, Type Type), (string Text, bool IsChecked)> m_savedInputs;
 
     private string m_entityName;
 
@@ -36,7 +36,7 @@ internal sealed class MacroViewModel : BindableBase
 
     public IReadOnlyList<ParameterViewModel> Parameters { get; }
 
-    public IReadOnlyList<string> IgnoredInputs { get; }
+    private IReadOnlyList<string> IgnoredInputs { get; }
 
     public string EmptyMessage => !IsValid
         ? "Check the diagnostics below."
@@ -49,7 +49,7 @@ internal sealed class MacroViewModel : BindableBase
 
         var inputs = new List<ParameterViewModel>();
         var ignored = new List<string>();
-        m_lastValid = previous?.m_lastValid ?? [];
+        var savedInputs = previous?.SnapshotInputs();
 
         if (IsValid)
         {
@@ -61,8 +61,14 @@ internal sealed class MacroViewModel : BindableBase
                     continue;
                 }
 
-                m_lastValid.TryGetValue((input.Name, input.Type), out ParameterViewModel old);
-                var parameter = new ParameterViewModel(input.Name, input.Type, input.Value, old);
+                var parameter = new ParameterViewModel(input.Name, input.Type, input.Value);
+                if (savedInputs != null && savedInputs.TryGetValue((input.Name, input.Type), out var saved))
+                {
+                    if (parameter.IsBoolean)
+                        parameter.IsChecked = saved.IsChecked;
+                    else
+                        parameter.Text = saved.Text;
+                }
 
                 parameter.PropertyChanged += (_, e) =>
                 {
@@ -72,12 +78,35 @@ internal sealed class MacroViewModel : BindableBase
 
                 inputs.Add(parameter);
             }
-
-            m_lastValid = inputs.ToDictionary(p => (p.Name, p.Type));
+        }
+        else
+        {
+            // Keep only the edits across failed compilations, not the previous document.
+            m_savedInputs = savedInputs;
         }
 
         Parameters = inputs;
         IgnoredInputs = ignored;
+    }
+
+    private Dictionary<(string Name, Type Type), (string Text, bool IsChecked)> SnapshotInputs()
+    {
+        return m_savedInputs ?? Parameters.ToDictionary(p => (p.Name, p.Type), p => (p.Text, p.IsChecked));
+    }
+
+    public IEnumerable<string> GetDiagnostics(long elapsedMilliseconds)
+    {
+        var details = File.Details;
+        yield return $"{details.CompilationStatus} in {elapsedMilliseconds} ms";
+
+        foreach (var issue in details.Errors)
+            yield return $"{FilePath}({issue.Line},{issue.Column}): {issue.Severity} {issue.Id} {issue.Message}";
+
+        foreach (string input in IgnoredInputs)
+            yield return $"{input} isn't a Macro Studio input. The property keeps its value from the macro.";
+
+        if (!details.IsSuccess && details.Errors.Count == 0)
+            yield return details.ErrorDetails;
     }
 
     public void Reset()

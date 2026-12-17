@@ -16,8 +16,16 @@ using System.Threading.Tasks;
 
 internal sealed class HostedRun(Engine engine, Action<string> log)
 {
+    private enum Outcome
+    {
+        Completed,
+        Aborted
+    }
+
     private static readonly TimeSpan s_reconcileInterval = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan s_confirmationTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan s_inactiveTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan s_stopLookupTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan s_stopConfirmationTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan s_retryInterval = TimeSpan.FromMilliseconds(500);
 
     private readonly Engine m_engine = engine;
@@ -26,7 +34,7 @@ internal sealed class HostedRun(Engine engine, Action<string> log)
     private readonly TaskCompletionSource<(Guid Entity, Guid Execution)> m_dispatch =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    private readonly TaskCompletionSource<(string State, MacroEventArgs Args)> m_terminal =
+    private readonly TaskCompletionSource<(Outcome State, MacroEventArgs Args)> m_terminal =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public async Task RunAsync(MacroFile file, string name, Dictionary<string, object> inputs,
@@ -200,7 +208,7 @@ internal sealed class HostedRun(Engine engine, Action<string> log)
                 throw new InvalidOperationException("Hosted execution failed.", result.Args.RuntimeException);
             }
 
-            if (result.State == "Aborted")
+            if (result.State == Outcome.Aborted)
             {
                 if (result.StopRequested)
                     throw new OperationCanceledException(token);
@@ -219,15 +227,15 @@ internal sealed class HostedRun(Engine engine, Action<string> log)
 
     private void Completed(object sender, MacroEventArgs e)
     {
-        _ = RecordAsync("Completed", e);
+        _ = RecordAsync(Outcome.Completed, e);
     }
 
     private void Aborted(object sender, MacroEventArgs e)
     {
-        _ = RecordAsync("Aborted", e);
+        _ = RecordAsync(Outcome.Aborted, e);
     }
 
-    private async Task RecordAsync(string state, MacroEventArgs args)
+    private async Task RecordAsync(Outcome state, MacroEventArgs args)
     {
         // A short macro can finish before Execute returns its execution ID.
         var (entity, execution) = await m_dispatch.Task;
@@ -238,46 +246,30 @@ internal sealed class HostedRun(Engine engine, Action<string> log)
         }
     }
 
-    private async Task<(string State, MacroEventArgs Args, bool StopRequested)> MonitorAsync(
+    private async Task<(Outcome State, MacroEventArgs Args, bool StopRequested)> MonitorAsync(
         Guid entity, Guid execution, CancellationToken token)
     {
         var stop = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = token.Register(() => stop.TrySetResult(true));
 
-        var wait = Stopwatch.StartNew();
-        bool stopRequested = false;
+        var sinceLastActive = Stopwatch.StartNew();
 
-        while (!m_terminal.Task.IsCompleted && m_engine.IsConnected)
+        while (m_engine.IsConnected)
         {
-            // Wake immediately on a terminal event or Stop. Reconcile only if neither arrives.
-            if (!token.IsCancellationRequested)
-                await Task.WhenAny(m_terminal.Task, stop.Task, Task.Delay(s_reconcileInterval));
+            await Task.WhenAny(m_terminal.Task, stop.Task, Task.Delay(s_reconcileInterval));
 
-            if (m_terminal.Task.IsCompleted || !m_engine.IsConnected)
+            if (m_terminal.Task.IsCompleted || !m_engine.IsConnected || token.IsCancellationRequested)
                 break;
 
-            bool active = m_engine.GetMacroInstances().Any(x => x.Entity == entity && x.ExecutionId == execution);
-
-            if (active)
-                wait.Restart();
-
-            if (token.IsCancellationRequested && active)
-            {
-                m_engine.ActionManager.StopMacro(execution);
-                stopRequested = true;
-                m_log($"Requested stop: {execution}");
-
-                await Task.WhenAny(m_terminal.Task, Task.Delay(s_confirmationTimeout));
+            if (IsActive(entity, execution))
+                sinceLastActive.Restart();
+            else if (sinceLastActive.Elapsed >= s_inactiveTimeout)
                 break;
-            }
-
-            if (wait.Elapsed >= s_confirmationTimeout)
-                break;
-
-            // Stop can arrive before the new instance appears in the Directory.
-            if (token.IsCancellationRequested)
-                await Task.WhenAny(m_terminal.Task, Task.Delay(s_retryInterval));
         }
+
+        bool stopRequested = false;
+        if (token.IsCancellationRequested)
+            stopRequested = await RequestStopAsync(entity, execution);
 
         if (!m_terminal.Task.IsCompleted)
         {
@@ -287,5 +279,32 @@ internal sealed class HostedRun(Engine engine, Action<string> log)
 
         var result = await m_terminal.Task;
         return (result.State, result.Args, stopRequested);
+    }
+
+    private bool IsActive(Guid entity, Guid execution)
+    {
+        return m_engine.GetMacroInstances().Any(x => x.Entity == entity && x.ExecutionId == execution);
+    }
+
+    private async Task<bool> RequestStopAsync(Guid entity, Guid execution)
+    {
+        // Stop can arrive before the new instance appears in the Directory.
+        var wait = Stopwatch.StartNew();
+
+        while (!m_terminal.Task.IsCompleted && m_engine.IsConnected && wait.Elapsed < s_stopLookupTimeout)
+        {
+            if (IsActive(entity, execution))
+            {
+                m_engine.ActionManager.StopMacro(execution);
+                m_log($"Requested stop: {execution}");
+
+                await Task.WhenAny(m_terminal.Task, Task.Delay(s_stopConfirmationTimeout));
+                return true;
+            }
+
+            await Task.WhenAny(m_terminal.Task, Task.Delay(s_retryInterval));
+        }
+
+        return false;
     }
 }

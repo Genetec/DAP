@@ -28,15 +28,16 @@ internal sealed class ParameterViewModel : BindableBase
         get => m_text;
         set
         {
-            if (!SetProperty(ref m_text, value))
+            if (IsBoolean || !SetProperty(ref m_text, value))
                 return;
 
             bool hadError = HasError;
-            m_parsedValue = ParameterValue.Parse(Type, value);
+            (m_parsedValue, ErrorMessage) = ParameterValue.ParseText(Type, value);
 
             if (hadError == HasError)
                 return;
 
+            RaisePropertyChanged(nameof(ErrorMessage));
             RaisePropertyChanged(nameof(HasError));
         }
     }
@@ -47,30 +48,26 @@ internal sealed class ParameterViewModel : BindableBase
         set => SetProperty(ref m_isChecked, value);
     }
 
-    public ParameterViewModel(string name, Type type, object value, ParameterViewModel previous)
+    public ParameterViewModel(string name, Type type, object value)
     {
         Name = name;
         Type = type;
         m_defaultValue = value;
 
         Reset();
-
-        if (previous != null)
-        {
-            Text = previous.Text;
-            IsChecked = previous.IsChecked;
-        }
     }
 
     public void Reset()
     {
-        IsChecked = m_defaultValue is true;
-        Text = ParameterValue.Format(m_defaultValue);
+        if (IsBoolean)
+            IsChecked = m_defaultValue is true;
+        else
+            Text = ParameterValue.Format(m_defaultValue);
     }
 
     public object Value => IsBoolean ? IsChecked : m_parsedValue;
 
-    public bool HasError => Value == null;
+    public bool HasError => ErrorMessage != null;
 
-    public string ErrorMessage => ParameterValue.ErrorMessage(Type);
+    public string ErrorMessage { get; private set; }
 }

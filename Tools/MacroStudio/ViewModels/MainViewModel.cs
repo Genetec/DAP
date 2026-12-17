@@ -22,14 +22,12 @@ internal sealed class MainViewModel : BindableBase, IDisposable
     private readonly StudioSession m_session;
     private readonly SynchronizationContext m_uiSynchronizationContext;
 
-    private CancellationTokenSource m_cancellation;
-    private Task m_execution = Task.CompletedTask;
-    private Task m_cancelling = Task.CompletedTask;
+    private MacroExecution m_execution;
 
     private readonly DispatcherTimer m_logTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private readonly StudioLog m_log = new();
 
-    private bool m_busy;
+    private bool m_isIdle = true;
     private volatile bool m_disposed;
 
     private MacroViewModel m_selected;
@@ -61,11 +59,7 @@ internal sealed class MainViewModel : BindableBase, IDisposable
     public MacroViewModel Selected
     {
         get => m_selected;
-        set
-        {
-            if (SetProperty(ref m_selected, value))
-                UpdateCommands();
-        }
+        set => SetProperty(ref m_selected, value);
     }
 
     public ExecutionMode Mode
@@ -73,7 +67,7 @@ internal sealed class MainViewModel : BindableBase, IDisposable
         get => m_mode;
         set
         {
-            if (m_busy || !SetProperty(ref m_mode, value))
+            if (!IsIdle || !SetProperty(ref m_mode, value))
                 return;
 
             RaisePropertyChanged(nameof(IsHosted));
@@ -82,11 +76,19 @@ internal sealed class MainViewModel : BindableBase, IDisposable
         }
     }
 
-    public bool CanCloseAfterStop => !IsHosted && m_cancellation?.IsCancellationRequested == true;
+    public bool CanCloseAfterStop => !IsHosted && m_execution?.StopRequested == true;
 
     public bool IsHosted => Mode == ExecutionMode.Hosted;
 
-    public bool IsIdle => !m_busy;
+    public bool IsIdle
+    {
+        get => m_isIdle;
+        private set
+        {
+            if (SetProperty(ref m_isIdle, value))
+                RaisePropertyChanged(nameof(CanEditCredentials));
+        }
+    }
 
     public bool CanEditCredentials => IsIdle && !m_session.Connected;
 
@@ -123,23 +125,29 @@ internal sealed class MainViewModel : BindableBase, IDisposable
         m_uiSynchronizationContext = uiSynchronizationContext;
 
         ConnectCommand = new DelegateCommand(() => Perform(ConnectAsync), CanConnect)
+            .ObservesProperty(() => IsIdle)
             .ObservesProperty(() => Server)
             .ObservesProperty(() => Username);
 
-        OpenCommand = new DelegateCommand(() => Perform(OpenAsync), () => IsIdle);
+        OpenCommand = new DelegateCommand(() => Perform(OpenAsync), () => IsIdle)
+            .ObservesProperty(() => IsIdle);
 
         ReloadCommand = new DelegateCommand(() => Perform(() => LoadAsync(Selected.FilePath)),
-            () => IsIdle && Selected != null);
+            () => IsIdle && Selected != null)
+            .ObservesProperty(() => IsIdle)
+            .ObservesProperty(() => Selected);
 
-        ResetCommand = new DelegateCommand(() => Selected.Reset(), () => IsIdle && Selected?.IsValid == true);
+        ResetCommand = new DelegateCommand(() => Selected.Reset(), () => IsIdle && Selected?.IsValid == true)
+            .ObservesProperty(() => IsIdle)
+            .ObservesProperty(() => Selected);
 
         RunCommand = new DelegateCommand(() => Perform(RunAsync), CanRun)
+            .ObservesProperty(() => IsIdle)
             .ObservesProperty(() => Mode)
             .ObservesProperty(() => Selected.EntityName)
             .ObservesProperty(() => Selected.HasValidInputs);
 
-        StopCommand = new DelegateCommand(Stop,
-            () => m_cancellation != null && m_cancelling.IsCompleted && !m_cancellation.IsCancellationRequested);
+        StopCommand = new DelegateCommand(Stop, () => m_execution?.CanStop == true);
 
         ClearCommand = new DelegateCommand(() =>
         {
@@ -165,25 +173,16 @@ internal sealed class MainViewModel : BindableBase, IDisposable
             && (!IsHosted || !string.IsNullOrWhiteSpace(Selected.EntityName));
     }
 
-    private void UpdateCommands()
+    private void UpdateConnection()
     {
-        ConnectCommand.RaiseCanExecuteChanged();
-        OpenCommand.RaiseCanExecuteChanged();
-        ReloadCommand.RaiseCanExecuteChanged();
-        ResetCommand.RaiseCanExecuteChanged();
-        RunCommand.RaiseCanExecuteChanged();
-        StopCommand.RaiseCanExecuteChanged();
-    }
-
-    private void UpdateState()
-    {
-        RaisePropertyChanged(nameof(IsIdle));
         RaisePropertyChanged(nameof(CanEditCredentials));
         RaisePropertyChanged(nameof(Status));
         RaisePropertyChanged(nameof(ConnectionLabel));
         RaisePropertyChanged(nameof(Hint));
 
-        UpdateCommands();
+        // Connection changes come from the SDK, not a bindable property.
+        ConnectCommand.RaiseCanExecuteChanged();
+        RunCommand.RaiseCanExecuteChanged();
     }
 
     private void OnConnectionLost()
@@ -194,25 +193,20 @@ internal sealed class MainViewModel : BindableBase, IDisposable
                 return;
 
             Log("Directory connection lost.");
-            UpdateState();
+            UpdateConnection();
         }, null);
     }
 
     private async void Perform(Func<Task> operation)
     {
-        if (m_busy || m_disposed)
+        if (!IsIdle || m_disposed)
             return;
 
-        m_busy = true;
-        UpdateState();
+        IsIdle = false;
 
         try
         {
             await operation();
-        }
-        catch (OperationCanceledException) when (m_cancellation?.IsCancellationRequested == true)
-        {
-            Log("Operation cancelled.");
         }
         catch (Exception error)
         {
@@ -220,32 +214,31 @@ internal sealed class MainViewModel : BindableBase, IDisposable
         }
         finally
         {
-            await m_cancelling;
-
-            m_logTimer.Stop();
-            FlushLog();
-
-            m_cancellation?.Dispose();
-            m_cancellation = null;
-            m_execution = Task.CompletedTask;
-            m_cancelling = Task.CompletedTask;
-
-            m_busy = false;
-
-            UpdateState();
+            IsIdle = true;
         }
     }
 
     private async Task ConnectAsync()
     {
-        if (m_session.Connected)
+        try
         {
-            await Task.Run(m_session.Disconnect);
-            Log("Disconnected.");
+            if (m_session.Connected)
+            {
+                await Task.Run(m_session.Disconnect);
+                Log("Disconnected.");
+                return;
+            }
 
-            return;
+            await LogOnAsync();
         }
+        finally
+        {
+            UpdateConnection();
+        }
+    }
 
+    private async Task LogOnAsync()
+    {
         string host = Server.Trim();
         string user = Username.Trim();
         using SecureString password = m_dialogs.TakePassword();
@@ -297,20 +290,8 @@ internal sealed class MainViewModel : BindableBase, IDisposable
 
         Selected = document;
 
-        PostLog($"{file.Details.CompilationStatus} in {timer.ElapsedMilliseconds} ms");
-
-        foreach (var issue in file.Details.Errors)
-        {
-            PostLog($"{file.Path}({issue.Line},{issue.Column}): {issue.Severity} {issue.Id} {issue.Message}");
-        }
-
-        foreach (string input in document.IgnoredInputs)
-        {
-            PostLog($"{input} isn't a Macro Studio input. The property keeps its value from the macro.");
-        }
-
-        if (!file.Details.IsSuccess && file.Details.Errors.Count == 0)
-            PostLog(file.Details.ErrorDetails);
+        foreach (string message in document.GetDiagnostics(timer.ElapsedMilliseconds))
+            PostLog(message);
 
         FlushLog();
     }
@@ -328,49 +309,39 @@ internal sealed class MainViewModel : BindableBase, IDisposable
         if (!IsHosted && !Confirm(Hint))
             return;
 
-        m_cancellation = new CancellationTokenSource();
-        StopCommand.RaiseCanExecuteChanged();
-
         var timer = Stopwatch.StartNew();
-
         Log(IsHosted ? $"Looking up macro {name}..." : $"Running {document.Name} locally...");
 
+        m_execution = new MacroExecution(Mode, PostLog);
         m_logTimer.Start();
 
-        m_execution = m_session.ExecuteAsync(
-            document.File, Mode, name, inputs, PostLog, Confirm, m_cancellation.Token);
-        await m_execution;
+        try
+        {
+            Task run = m_execution.RunAsync(token => m_session.ExecuteAsync(
+                document.File, Mode, name, inputs, PostLog, Confirm, token));
+            StopCommand.RaiseCanExecuteChanged();
+            await run;
 
-        if (!IsHosted)
-            Log($"Completed in {timer.ElapsedMilliseconds} ms.");
+            if (!IsHosted)
+                Log($"Completed in {timer.ElapsedMilliseconds} ms.");
+        }
+        catch (OperationCanceledException) when (m_execution.StopRequested)
+        {
+            Log("Operation cancelled.");
+        }
+        finally
+        {
+            m_execution = null;
+            StopCommand.RaiseCanExecuteChanged();
+            m_logTimer.Stop();
+            FlushLog();
+        }
     }
 
     private void Stop()
     {
-        if (!StopCommand.CanExecute())
-            return;
-
-        Log("Cancellation requested. Waiting for execution to end.");
-
-        if (IsHosted)
-            m_cancellation.Cancel();
-        else
-            m_cancelling = Task.Run(CancelLocal);
-
+        m_execution?.Stop();
         StopCommand.RaiseCanExecuteChanged();
-    }
-
-    private void CancelLocal()
-    {
-        // Local macros can register callbacks that block or throw on the cancelling thread.
-        try
-        {
-            m_cancellation.Cancel();
-        }
-        catch (AggregateException error)
-        {
-            PostLog($"Cancellation callback failed: {error.GetBaseException().Message}");
-        }
     }
 
     private void PostLog(string message)
@@ -392,10 +363,10 @@ internal sealed class MainViewModel : BindableBase, IDisposable
 
     public bool CanClose()
     {
-        if (m_busy)
+        if (!IsIdle)
             Log("Wait for the current operation to finish before closing.");
 
-        return !m_busy;
+        return IsIdle;
     }
 
     public void Dispose()
@@ -407,11 +378,9 @@ internal sealed class MainViewModel : BindableBase, IDisposable
         m_logTimer.Stop();
         m_session.ConnectionLost -= OnConnectionLost;
 
-        // A confirmed close can precede both the end of Execute and its cancellation callbacks.
-        if (m_execution.IsCompleted && m_cancelling.IsCompleted)
+        if (m_execution == null)
             m_session.Dispose();
         else
-            _ = Task.WhenAll(m_execution, m_cancelling)
-                .ContinueWith(_ => m_session.Dispose(), TaskScheduler.Default);
+            m_execution.DisposeSessionWhenFinished(m_session);
     }
 }
