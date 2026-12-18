@@ -4,7 +4,7 @@ VisualStudioVersion = 18.0.11010.61
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{6D4CFB78-1DDF-442B-BB0F-6B119C559603}"
 	ProjectSection(SolutionItems) = preProject
-		.editorconfig = .editorconfig
+		..\.editorconfig = ..\.editorconfig
 		Directory.Build.props = Directory.Build.props
 		Directory.Build.targets = Directory.Build.targets
 	EndProjectSection
@@ -15,6 +15,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Macro SDK", "Macro SDK", "{
 	EndProjectSection
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MacroDebuggingSample", "Macro SDK\MacroDebuggingSample\MacroDebuggingSample.csproj", "{E5CD67A4-8228-4266-A346-65478A93E318}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tools", "Tools", "{C680037E-C7BB-4E1F-A996-404227176A4E}"
+	ProjectSection(SolutionItems) = preProject
+		..\Tools\MacroStudio\README.md = ..\Tools\MacroStudio\README.md
+	EndProjectSection
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MacroStudio", "..\Tools\MacroStudio\MacroStudio.csproj", "{749AF9E3-15BB-4C71-B748-DF3F163C55D9}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Media SDK", "Media SDK", "{949B9098-D0C6-4E6C-BAB4-7253789645C1}"
 	ProjectSection(SolutionItems) = preProject
@@ -279,17 +286,29 @@ Global
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Debug_NET8|Any CPU.ActiveCfg = Debug|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Debug_NET8|Any CPU.ActiveCfg = Debug|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Debug_NET8|Any CPU.Build.0 = Debug|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Debug_NET8|Any CPU.Build.0 = Debug|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Debug_NET10|Any CPU.ActiveCfg = Debug|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Debug_NET10|Any CPU.ActiveCfg = Debug|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Debug_NET10|Any CPU.Build.0 = Debug|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Debug_NET10|Any CPU.Build.0 = Debug|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Release_NET8|Any CPU.ActiveCfg = Release|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Release_NET8|Any CPU.ActiveCfg = Release|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Release_NET8|Any CPU.Build.0 = Release|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Release_NET8|Any CPU.Build.0 = Release|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Release_NET10|Any CPU.ActiveCfg = Release|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Release_NET10|Any CPU.ActiveCfg = Release|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Release_NET10|Any CPU.Build.0 = Release|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Release_NET10|Any CPU.Build.0 = Release|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E5CD67A4-8228-4266-A346-65478A93E318}.Release|Any CPU.Build.0 = Release|Any CPU
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9}.Release|Any CPU.Build.0 = Release|Any CPU
 		{B69A58D8-EA19-44B4-930F-7C899C478974}.Debug_NET8|Any CPU.ActiveCfg = Debug|Any CPU
 		{B69A58D8-EA19-44B4-930F-7C899C478974}.Debug_NET8|Any CPU.Build.0 = Debug|Any CPU
 		{B69A58D8-EA19-44B4-930F-7C899C478974}.Debug_NET10|Any CPU.ActiveCfg = Debug|Any CPU
@@ -1664,6 +1683,7 @@ Global
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{E5CD67A4-8228-4266-A346-65478A93E318} = {7F2B4507-0E85-4C57-A2B9-D94061B50E73}
+		{749AF9E3-15BB-4C71-B748-DF3F163C55D9} = {C680037E-C7BB-4E1F-A996-404227176A4E}
 		{B69A58D8-EA19-44B4-930F-7C899C478974} = {B4C33C9C-21DF-4775-BE7A-60019B42445C}
 		{5BACD9D4-3EC2-4F8C-A30E-437DC03FB40F} = {B4C33C9C-21DF-4775-BE7A-60019B42445C}
 		{2CFDA0D5-F08F-4A52-AFA4-60421F36DED1} = {B4C33C9C-21DF-4775-BE7A-60019B42445C}
@@ -1783,6 +1803,7 @@ Global
 		SolutionGuid = {B18E6094-5F8C-4A40-ABCC-147C4EB191A0}
 	EndGlobalSection
 	GlobalSection(SharedMSBuildProjectFiles) = preSolution
+		Shared\Shared.projitems*{749af9e3-15bb-4c71-b748-df3f163c55d9}*SharedItemsImports = 5
 		Shared\Shared.projitems*{e5cd67a4-8228-4266-a346-65478a93e318}*SharedItemsImports = 5
 		Shared\Shared.projitems*{08b69ad1-8104-4889-a7c6-9c9136d0c02c}*SharedItemsImports = 5
 		Shared\Shared.projitems*{0bd3aa34-ca7e-452d-a791-d62c17b19713}*SharedItemsImports = 5

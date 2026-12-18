@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\LocalUserMacro.cs" Link="LocalUserMacro.cs" />
     <None Update="MacroDebuggingSample.exe.gconfig" CopyToOutputDirectory="PreserveNewest" />
     <Reference Include="Genetec.Sdk" HintPath="$(GSC_SDK)\Genetec.Sdk.dll" Private="false" />
     <Reference Include="Genetec.Sdk.Scripting.Interfaces" HintPath="$(GSC_SDK)\Genetec.Sdk.Scripting.Interfaces.dll" Private="false" />
