@@ -22,7 +22,6 @@ internal sealed class FileTransferPage : ConfigPage, IDisposable
     private SystemConfiguration m_configuration;
     private int m_fileListChangedId;
     private bool m_active;
-    private bool m_disposed;
     private bool m_isBusy;
     private int m_refreshVersion;
     private ServerFile[] m_files = Array.Empty<ServerFile>();
@@ -75,9 +74,6 @@ internal sealed class FileTransferPage : ConfigPage, IDisposable
     {
         set
         {
-            if (m_disposed)
-                return;
-
             var role = Workspace.Sdk.GetEntity(value) as Role;
             Guid roleId = role?.SubType == SamplePluginDescriptor.TypeId ? value : Guid.Empty;
 
@@ -135,7 +131,7 @@ internal sealed class FileTransferPage : ConfigPage, IDisposable
 
     protected override void Activate()
     {
-        if (m_active || m_disposed)
+        if (m_active)
             return;
 
         m_active = true;
@@ -179,10 +175,6 @@ internal sealed class FileTransferPage : ConfigPage, IDisposable
 
     public void Dispose()
     {
-        if (m_disposed)
-            return;
-
-        m_disposed = true;
         Deactivate();
         IsVisible = false;
     }

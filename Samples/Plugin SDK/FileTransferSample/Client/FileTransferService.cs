@@ -22,7 +22,6 @@ internal sealed class FileTransferService : IFileTransferService, IDisposable
     private readonly ConcurrentDictionary<Guid, UploadTransfer> m_uploads = new();
     private Workspace m_workspace;
     private IBackgroundProcessNotificationService m_notifications;
-    private bool m_disposed;
 
     public void Initialize(Workspace workspace)
     {
@@ -47,10 +46,6 @@ internal sealed class FileTransferService : IFileTransferService, IDisposable
 
     public void Dispose()
     {
-        if (m_disposed)
-            return;
-
-        m_disposed = true;
         m_workspace.Sdk.LoggedOff -= OnLoggedOff;
         CancelUploads();
 
@@ -64,9 +59,6 @@ internal sealed class FileTransferService : IFileTransferService, IDisposable
         string sourcePath,
         CancellationToken cancellationToken = default)
     {
-        if (m_disposed)
-            throw new ObjectDisposedException(nameof(FileTransferService));
-
         cancellationToken.ThrowIfCancellationRequested();
 
         string fileName = Path.GetFileName(sourcePath);
