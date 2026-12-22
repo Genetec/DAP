@@ -9,6 +9,8 @@ using System.Runtime.Serialization;
 [DataContract]
 public sealed class TextMessage
 {
+    public const int MaxLength = 1000;
+
     [DataMember] public Guid RecipientUser { get; set; }
     [DataMember] public string Text { get; set; }
 }

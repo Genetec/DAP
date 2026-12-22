@@ -2,10 +2,10 @@
   <PropertyGroup>
     <TargetFramework>net481</TargetFramework>
     <UseWPF>true</UseWPF>
-    <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\Shared\IsExternalInitPolyfill.cs" Link="IsExternalInitPolyfill.cs" />
     <PackageReference Include="Prism.Core" Version="8.1.97" />
     <Reference Include="Genetec.Sdk">
       <HintPath>$(GSC_SDK)\Genetec.Sdk.dll</HintPath>

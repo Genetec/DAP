@@ -1,6 +1,7 @@
 <UserControl x:Class="Genetec.Dap.CodeSamples.TextMessaging.ConversationView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Genetec.Dap.CodeSamples.TextMessaging"
              MinWidth="320" MinHeight="360">
     <Grid Margin="12">
         <Grid.RowDefinitions>
@@ -10,13 +11,12 @@
             <RowDefinition Height="*" MinHeight="140" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Label Target="{Binding ElementName=Clients}" Content="Recipients" Margin="0,0,0,6"
+        <Label Target="{Binding ElementName=RecipientList}" Content="Recipients" Margin="0,0,0,6"
                Style="{Styles {x:Static LabelStyles.Intro}}" />
         <ListBox Grid.Row="1"
-                 x:Name="Clients"
+                 x:Name="RecipientList"
                  ItemsSource="{Binding Recipients}"
                  SelectionMode="Multiple"
-                 SelectionChanged="OnSelectionChanged"
                  DisplayMemberPath="Name" />
         <Label Grid.Row="2" Margin="0,10,0,4" Content="All messages this session"
                Style="{Styles {x:Static LabelStyles.Intro}}" />
@@ -39,7 +39,7 @@
                     IsDefault="True" />
 
             <TextBox Text="{Binding MessageText, UpdateSourceTrigger=PropertyChanged}"
-                     MaxLength="1000"
+                     MaxLength="{x:Static local:TextMessage.MaxLength}"
                      Padding="6"
                      TextWrapping="Wrap"
                      MaxHeight="80"

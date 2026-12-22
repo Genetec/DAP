@@ -9,31 +9,32 @@ using System.Linq;
 using System.Threading.Tasks;
 using Prism.Commands;
 using Prism.Mvvm;
+using Sdk.Workspace;
 using Sdk.Workspace.Services;
 
-public sealed class ConversationViewModel : BindableBase
+public sealed class ConversationViewModel : BindableBase, IDisposable
 {
-    private readonly MessagingSession m_session;
+    private readonly IMessagingService m_messaging;
     private readonly IBackgroundProcessNotificationService m_notifications;
-    private bool m_isReady = true;
-    private bool m_recipientsLoaded;
+    private bool m_isBusy;
     private int m_unreadCount;
     private string m_messageText = string.Empty;
     private Recipient[] m_selectedRecipients = Array.Empty<Recipient>();
 
-    public ConversationViewModel(MessagingSession session, IBackgroundProcessNotificationService notifications)
+    public ConversationViewModel(Workspace workspace)
     {
-        m_session = session;
-        m_notifications = notifications;
-        m_session.MessageReceived += OnMessageReceived;
+        m_messaging = workspace.Services.Get<IMessagingService>();
+        m_notifications = workspace.Services.Get<IBackgroundProcessNotificationService>();
+
+        m_messaging.MessageReceived += OnMessageReceived;
 
         SendCommand = new DelegateCommand(async () => await SendAsync(), CanSend)
-            .ObservesProperty(() => IsReady)
+            .ObservesProperty(() => IsBusy)
             .ObservesProperty(() => MessageText)
             .ObservesProperty(() => SelectedRecipients);
     }
 
-    public ObservableCollection<Recipient> Recipients => m_session.Recipients;
+    public ReadOnlyObservableCollection<Recipient> Recipients => m_messaging.Recipients;
     public ObservableCollection<string> Messages { get; } = new();
     public DelegateCommand SendCommand { get; }
 
@@ -50,89 +51,68 @@ public sealed class ConversationViewModel : BindableBase
     }
 
     public bool IsActive { get; set; }
-    public bool IsReady { get => m_isReady; private set => SetProperty(ref m_isReady, value); }
+    public bool IsBusy { get => m_isBusy; private set => SetProperty(ref m_isBusy, value); }
     public int UnreadCount { get => m_unreadCount; private set => SetProperty(ref m_unreadCount, value); }
 
     public void MarkSeen() => UnreadCount = 0;
 
-    public async Task LoadRecipientsAsync()
+    public void Dispose()
     {
-        if (m_recipientsLoaded || !IsReady || !m_session.IsCurrent)
-            return;
-
-        IsReady = false;
-        try
-        {
-            await m_session.LoadRecipientsAsync();
-            m_recipientsLoaded = true;
-        }
-        catch (Exception ex)
-        {
-            if (m_session.IsCurrent)
-                m_notifications.Notify($"Could not load recipients: {ex.Message}");
-        }
-        finally
-        {
-            IsReady = true;
-        }
+        m_messaging.MessageReceived -= OnMessageReceived;
     }
 
-    private void OnMessageReceived(string name, string applicationName, string text)
+    private void OnMessageReceived(object sender, MessageReceivedEventArgs e)
     {
-        Messages.Add($"{DateTime.Now:t}  {name} ({applicationName}): {text}");
-        if (!IsActive)
-        {
-            UnreadCount++;
-            try
-            {
-                m_notifications.Notify($"New message from {name}: {text}");
-            }
-            catch (Exception)
-            {
-                // The message is already in the conversation. A failed popup must not change the reply.
-                Messages.Add("Security Desk could not display the message notification.");
-            }
-        }
+        Messages.Add($"{DateTime.Now:t}  {e.SenderName} ({e.ApplicationName}): {e.Text}");
+
+        if (IsActive)
+            return;
+
+        UnreadCount++;
+        m_notifications.Notify($"New message from {e.SenderName}.");
     }
 
     private bool CanSend() =>
-        IsReady &&
+        !IsBusy &&
         SelectedRecipients.Length > 0 &&
-        !string.IsNullOrWhiteSpace(MessageText) &&
-        m_session.IsCurrent;
+        !string.IsNullOrWhiteSpace(MessageText);
 
     private async Task SendAsync()
     {
-        if (!CanSend())
-            return;
-
         Recipient[] recipients = SelectedRecipients;
         string text = MessageText.Trim();
 
         MessageText = string.Empty;
-        IsReady = false;
+        IsBusy = true;
 
         try
         {
             Messages.Add($"{DateTime.Now:t}  You to {string.Join(", ", recipients.Select(r => r.Name))}: {text}");
-            await Task.WhenAll(recipients.Select(r => SendToClientAsync(r, text)));
+            await Task.WhenAll(recipients.Select(SendToClientAsync));
         }
         finally
         {
-            IsReady = true;
+            IsBusy = false;
         }
-    }
 
-    private async Task SendToClientAsync(Recipient recipient, string text)
-    {
-        try
+        async Task SendToClientAsync(Recipient recipient)
         {
-            bool received = await m_session.SendAsync(recipient, text);
-            Messages.Add(received ? $"Delivered to {recipient.Name}." : $"Rejected by {recipient.Name}.");
-        }
-        catch (Exception ex)
-        {
-            Messages.Add($"Delivery to {recipient.Name} not confirmed: {ex.Message}");
+            string recipientName = recipient.Name;
+            bool accepted;
+
+            try
+            {
+                accepted = await m_messaging.SendAsync(recipient, text);
+            }
+            catch (Exception)
+            {
+                Messages.Add($"Delivery to {recipientName} could not be confirmed.");
+                return;
+            }
+
+            Messages.Add(accepted
+                ? $"Delivered to {recipientName}."
+                : $"Message not delivered to {recipientName}.");
         }
     }
 }
