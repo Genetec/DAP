@@ -7,58 +7,62 @@ using System.Collections.Generic;
 using Sdk;
 using Sdk.Workspace.Modules;
 using Sdk.Workspace.Monitors;
-using Sdk.Workspace.Services;
 
 public sealed class SampleModule : Module
 {
-    private readonly Dictionary<Monitor, MessagingNotification> m_notifications = new();
-    private MessagingSession m_session;
+    private readonly List<MessagingNotification> m_notifications = new();
+    private MessagingService m_messaging;
     private MessagingNotification m_activeNotification;
-    private bool m_loaded;
+    private ConversationViewModel m_conversation;
 
     public override void Load()
     {
         if (Workspace.ApplicationType != ApplicationType.SecurityDesk)
             return;
 
-        m_loaded = true;
+        var messaging = new MessagingService();
+        messaging.Initialize(Workspace);
+        Workspace.Services.Register(messaging);
+
+        m_messaging = messaging;
         Workspace.Sdk.LoggedOn += OnLoggedOn;
         Workspace.Sdk.LoggedOff += OnLoggedOff;
 
-        if (Workspace.Sdk.IsConnected)
-            StartSession();
+        StartSession();
     }
 
     public override void Unload()
     {
-        m_loaded = false;
+        if (m_messaging == null)
+            return;
+
         Workspace.Sdk.LoggedOn -= OnLoggedOn;
         Workspace.Sdk.LoggedOff -= OnLoggedOff;
         EndSession();
+
+        Workspace.Services.Unregister(m_messaging);
+        m_messaging.Dispose();
+        m_messaging = null;
     }
 
-    private void OnLoggedOn(object sender, LoggedOnEventArgs e) =>
-        Dispatcher.InvokeAsync(StartSession);
+    private void OnLoggedOn(object sender, LoggedOnEventArgs e) => StartSession();
 
-    private void OnLoggedOff(object sender, LoggedOffEventArgs e) =>
-        Dispatcher.InvokeAsync(EndSession);
+    private void OnLoggedOff(object sender, LoggedOffEventArgs e) => EndSession();
 
     private void StartSession()
     {
-        if (!m_loaded || m_session != null || !Workspace.Sdk.IsConnected)
+        if (m_messaging == null || m_conversation != null || !Workspace.Sdk.IsConnected)
             return;
 
-        var notifications = Workspace.Services.Get<IBackgroundProcessNotificationService>();
-        m_session = new MessagingSession(Workspace.Sdk, Dispatcher);
-        var conversation = new ConversationViewModel(m_session, notifications);
-        m_session.Start();
+        m_messaging.StartSession();
+        m_conversation = new ConversationViewModel(Workspace);
 
         foreach (Monitor monitor in Workspace.Monitors)
         {
-            var notification = new MessagingNotification(conversation, monitor, OpenMessages);
+            var notification = new MessagingNotification(m_conversation, monitor, OpenMessages);
             notification.Initialize(Workspace);
             monitor.Notifications.Add(notification);
-            m_notifications.Add(monitor, notification);
+            m_notifications.Add(notification);
         }
     }
 
@@ -69,20 +73,26 @@ public sealed class SampleModule : Module
             m_activeNotification?.ClosePopup();
             m_activeNotification = notification;
         }
+
         notification.ShowPopup();
     }
 
     private void EndSession()
     {
-        m_session?.Dispose();
-        m_session = null;
+        if (m_conversation == null)
+            return;
+
         m_activeNotification = null;
 
-        foreach (var entry in m_notifications)
+        foreach (var notification in m_notifications)
         {
-            entry.Key.Notifications.Remove(entry.Value);
-            entry.Value.Dispose();
+            notification.Monitor.Notifications.Remove(notification);
+            notification.Dispose();
         }
+
         m_notifications.Clear();
+        m_conversation.Dispose();
+        m_conversation = null;
+        m_messaging.EndSession();
     }
 }
